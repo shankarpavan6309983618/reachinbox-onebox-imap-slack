@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>ReachInbox Onebox - Demo UI</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .email { border: 1px solid #ddd; padding: 10px; margin-bottom: 8px; border-radius: 6px; }
+    .tag { padding: 2px 6px; border-radius: 4px; background: #eee; margin-left: 8px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    const e = React.createElement;
+    function App() {
+      const [emails, setEmails] = React.useState([]);
+      async function load() {
+        const res = await fetch('/api/emails');
+        const data = await res.json();
+        setEmails(data.hits || data.hits?.hits || []);
+      }
+      React.useEffect(()=>{ load(); }, []);
+      return e('div', null,
+        e('h1', null, 'ReachInbox Onebox — Demo'),
+        e('button', { onClick: load }, 'Refresh'),
+        emails.map((hit, idx) => {
+          const src = hit._source || hit;
+          return e('div', { key: idx, className: 'email' },
+            e('div', null, e('strong', null, src.subject || '(no subject)'), e('span', {className: 'tag'}, src.aiCategory || 'Uncategorized')),
+            e('div', null, 'From: ' + (src.from || '')),
+            e('div', null, src.body ? src.body.slice(0, 200) : '(no body)'),
+            e('div', null, e('button', { onClick: async ()=>{
+              const id = src.id || (hit._id);
+              const r = await fetch('/api/emails/'+id+'/suggest-reply', { method: 'POST' });
+              const jr = await r.json();
+              alert(jr.suggestedReply);
+            } }, 'Suggest Reply'))
+          );
+        })
+      );
+    }
+    ReactDOM.render(e(App), document.getElementById('root'));
+  </script>
+</body>
+</html>
